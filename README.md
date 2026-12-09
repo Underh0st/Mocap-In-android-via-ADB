@@ -3,6 +3,8 @@
 Captura de movimiento de cuerpo completo usando la cámara de un teléfono Android conectado por USB,
 o a partir de un clip de vídeo. Todo corre en local, en CPU, sin servicios externos.
 
+![Panel procesando un clip de vídeo](docs/img/panel_clip.jpg)
+
 - Cuerpo (33 puntos de MediaPipe BlazePose), dedos (21 puntos por mano) y cabeza con 52 expresiones ARKit.
 - Retarget a cualquier rig humanoide (Mixamo, Rigify, Unreal, VRM, Unity Humanoid) en T-pose o A-pose.
 - Panel web con vista previa 3D (three.js), grabación y reproducción de tomas.
@@ -110,6 +112,11 @@ Al no tener que ir en tiempo real, el modo clip hace cosas que la cámara no pue
 - si en el clip hay una T-pose la usa para calibrar; si no, estima la inclinación de la cámara y las
   proporciones a partir del propio clip;
 - lee la rotación guardada en los vídeos de móvil y, si la persona sale de lado o al revés, lo detecta solo.
+
+![Fotogramas del vídeo y el resultado obtenido del clip](docs/img/clip_comparacion.jpg)
+
+Arriba, fotogramas del vídeo; abajo, la pose que sale del clip aplicada al mismo maniquí. El último es un giro
+con los brazos cruzados, el tipo de pose donde más se equivoca.
 
 En una prueba con un personaje animado por una toma real (renderizado en Blender, 338 fotogramas, con la
 animación original como referencia) el error medio por segmento fue:
