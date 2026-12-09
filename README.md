@@ -29,7 +29,7 @@ teléfono / vídeo ─► captura ─► segmentación ─► pose + manos + car
 Usa una ruta corta (por ejemplo `C:\mocap`); con rutas muy largas PyAV no consigue cargar sus DLL.
 
 ```powershell
-git clone https://github.com/<usuario>/mocap-adb.git C:\mocap
+git clone https://github.com/Underh0st/Mocap-In-android-via-ADB.git C:\mocap
 cd C:\mocap
 powershell -ExecutionPolicy Bypass -File setup.ps1
 ```
@@ -50,8 +50,8 @@ py -3.11 -m venv .venv
 ### Linux
 
 ```bash
-git clone https://github.com/<usuario>/mocap-adb.git
-cd mocap-adb
+git clone https://github.com/Underh0st/Mocap-In-android-via-ADB.git
+cd Mocap-In-android-via-ADB
 ./setup.sh
 ```
 
