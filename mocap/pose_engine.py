@@ -38,7 +38,7 @@ class PoseEngine:
         self._mp = mp
         path = model_path(cfg.model)
         if not path.exists():
-            raise FileNotFoundError(f"Falta {path}. Ejecuta: python tools/download_assets.py")
+            raise FileNotFoundError(f"Missing {path}. Run: python tools/download_assets.py")
         opts = vision.PoseLandmarkerOptions(
             base_options=mpt.BaseOptions(model_asset_path=str(path)),
             running_mode=vision.RunningMode.VIDEO,
@@ -51,7 +51,7 @@ class PoseEngine:
         self.landmarker = vision.PoseLandmarker.create_from_options(opts)
         self.enhancer = PoseEnhancer(enh_cfg)
         self._last_ts = -1
-        log.info("PoseLandmarker '%s' listo", cfg.model)
+        log.info("PoseLandmarker '%s' ready", cfg.model)
 
     def detect(self, bgr: np.ndarray, ts_ms: int):
         rgb = np.ascontiguousarray(cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB))

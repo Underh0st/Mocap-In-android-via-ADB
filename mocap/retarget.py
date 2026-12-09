@@ -15,10 +15,10 @@ from .skeleton import (BONE_NAMES, cross3, BONES, END_SITES, FINGER_NAMES, FINGE
 KEY_LMS = [11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28]
 UPPER_LMS = [0, 11, 12, 13, 14, 15, 16, 23, 24]
 LEG_LMS = [25, 26, 27, 28]
-LM_ES = {0: "cabeza", 11: "hombro izquierdo", 12: "hombro derecho", 13: "codo izquierdo",
-         14: "codo derecho", 15: "mano izquierda", 16: "mano derecha", 23: "cadera izquierda",
-         24: "cadera derecha", 25: "rodilla izquierda", 26: "rodilla derecha",
-         27: "pie izquierdo", 28: "pie derecho"}
+LM_NAMES = {0: "head", 11: "left shoulder", 12: "right shoulder", 13: "left elbow",
+            14: "right elbow", 15: "left hand", 16: "right hand", 23: "left hip",
+            24: "right hip", 25: "left knee", 26: "right knee",
+            27: "left foot", 28: "right foot"}
 FOOT_JOINTS = ["LeftFoot", "LeftToeBase", "LeftToeEnd", "RightFoot", "RightToeBase", "RightToeEnd"]
 CAL_FRAME_BONES = ["Head", "LeftHand", "RightHand", "LeftFoot", "RightFoot"]
 _FINGER_SET = set(FINGER_NAMES)
@@ -275,14 +275,14 @@ def _torso_units(img_lm, aspect):
 
 
 def tpose_check(world: np.ndarray, conf: np.ndarray) -> str | None:
-    missing = [LM_ES[i] for i in UPPER_LMS if conf[i] < 0.4]
+    missing = [LM_NAMES[i] for i in UPPER_LMS if conf[i] < 0.4]
     if missing:
-        return "No se ve: " + ", ".join(missing) + ". Aléjate o recoloca el teléfono"
+        return "Not visible: " + ", ".join(missing) + ". Step back or reposition the phone"
     lat = normalize(world[LM.L_SH] - world[LM.R_SH])
-    for wr, sh, sgn, nm in ((LM.L_WR, LM.L_SH, 1, "izquierdo"), (LM.R_WR, LM.R_SH, -1, "derecho")):
+    for wr, sh, sgn, nm in ((LM.L_WR, LM.L_SH, 1, "left"), (LM.R_WR, LM.R_SH, -1, "right")):
         ang = np.degrees(np.arccos(np.clip(np.dot(normalize(world[wr] - world[sh]), sgn * lat), -1, 1)))
         if ang > 35:
-            return f"No es T-pose: brazo {nm} a {ang:.0f}° de la horizontal"
+            return f"Not a T-pose: {nm} arm is {ang:.0f}° off horizontal"
     return None
 
 
@@ -316,7 +316,7 @@ class Retargeter:
     def calibrate(self, samples: list, aspect: float, save: bool = True,
                   face_samples: list | None = None) -> tuple[Calibration, str]:
         if len(samples) < 5:
-            raise ValueError("Muy pocos frames con persona detectada")
+            raise ValueError("Too few frames with a detected person")
         W = np.median(np.stack([s.world for s in samples]), axis=0)
         W_raw = np.median(np.stack([s.world_raw for s in samples]), axis=0)
         conf = np.median(np.stack([getattr(s, "conf_raw", s.conf) for s in samples]), axis=0)
@@ -362,9 +362,9 @@ class Retargeter:
             cal.save()
         self.reset()
         tilt = np.degrees(2 * np.arccos(np.clip(abs(G[3]), 0, 1)))
-        warn = "" if legs_ok else " · piernas fuera de cuadro: estimadas por proporciones"
-        return cal, (f"Calibrado: altura≈{cal.height_est:.2f} m, pierna={cal.leg_len_user:.2f} m, "
-                     f"corrección de cámara {tilt:.1f}°{warn}")
+        warn = "" if legs_ok else " · legs out of frame: estimated from proportions"
+        return cal, (f"Calibrated: height≈{cal.height_est:.2f} m, leg={cal.leg_len_user:.2f} m, "
+                     f"camera tilt correction {tilt:.1f}°{warn}")
 
     def _face_canon(self, q):
         q = np.asarray(q, dtype=np.float64)

@@ -43,7 +43,7 @@ class VideoReader:
         self._av = av
         self.container = av.open(self.path)
         if not self.container.streams.video:
-            raise ValueError("El archivo no tiene pista de vídeo")
+            raise ValueError("The file has no video stream")
         self.stream = self.container.streams.video[0]
         self.stream.thread_type = "AUTO"
         rate = self.stream.average_rate or self.stream.guessed_rate or 30
@@ -391,22 +391,22 @@ class ClipProcessor:
         self._check()
         res = self.solve(data, name)
         res.seconds = time.perf_counter() - t_start
-        self._report(phase="done", message=f"Listo: {res.bvh.name}")
+        self._report(phase="done", message=f"Done: {res.bvh.name}")
         return res
 
     def analyze(self, path) -> ClipData:
         path = Path(path)
         c = self.ccfg
         cfg = self.cfg
-        self._report(phase="open", done=0, total=0, message="Abriendo vídeo…")
+        self._report(phase="open", done=0, total=0, message="Opening video…")
         reader = VideoReader(path)
         try:
             if c.rotate == "auto":
-                self._report(phase="orient", message="Detectando orientación…")
+                self._report(phase="orient", message="Detecting orientation…")
                 extra = detect_orientation(reader.sample(10))
             else:
                 extra = int(c.rotate) % 360
-            log.info("Clip %s: %dx%d %.2f fps, %d frames, rotación extra %d°", path.name,
+            log.info("Clip %s: %dx%d %.2f fps, %d frames, extra rotation %d°", path.name,
                      reader.width, reader.height, reader.fps, reader.frames, extra)
             return self._detect(reader, extra)
         finally:
@@ -419,7 +419,7 @@ class ClipProcessor:
         if not ok:
             ok = ["full"]
         if ok != names:
-            log.warning("Modelos no encontrados en models/: %s", ", ".join(set(names) - set(ok)))
+            log.warning("Models not found in models/: %s", ", ".join(set(names) - set(ok)))
         scfg = copy.deepcopy(self.cfg.segmentation)
         scfg.enabled = bool(c.segmentation and scfg.enabled)
         seg = Segmenter(scfg)
@@ -465,7 +465,7 @@ class ClipProcessor:
             total = min(total, int((c.end_s - c.start_s) * reader.fps) + 1) if total else 0
         elif c.start_s > 0 and total:
             total = max(0, total - int(c.start_s * reader.fps))
-        self._report(phase="detect", done=0, total=total, message="Analizando fotogramas…")
+        self._report(phase="detect", done=0, total=total, message="Analyzing frames…")
         prev_body = None
         pose_mask = None
         face_names: list = []
@@ -558,7 +558,7 @@ class ClipProcessor:
             if face:
                 face.stop()
         if not T:
-            raise ValueError("El vídeo no tiene fotogramas en el rango elegido")
+            raise ValueError("The video has no frames in the selected range")
         return self._pack(T, rows, face_names, reader.fps, extra_rot, size)
 
     @staticmethod
@@ -637,20 +637,20 @@ class ClipProcessor:
                     merged.update(cal.limb_lengths)
                     cal.limb_lengths = merged
                     cal.root_ref = {}
-                    return cal, f"T-pose del clip ({d.t[idx[0]]:.1f}s)", merged
+                    return cal, f"T-pose in clip ({d.t[idx[0]]:.1f}s)", merged
                 except ValueError as e:
-                    log.info("T-pose del clip descartada: %s", e)
+                    log.info("Clip T-pose rejected: %s", e)
         if c.calibration == "none":
-            return None, "ninguna", lengths
-        return estimate_calibration(r["world"], d.vis, d.valid, lengths), "estimada del clip", lengths
+            return None, "none", lengths
+        return estimate_calibration(r["world"], d.vis, d.valid, lengths), "estimated from clip", lengths
 
     def solve(self, d: ClipData, name: str) -> ClipResult:
         c = self.ccfg
         warnings = []
         n_valid = int(d.valid.sum())
         if n_valid < 2:
-            raise ValueError("No se detectó a ninguna persona en el clip")
-        self._report(phase="refine", message="Refinando trayectorias…", done=0, total=len(d.t))
+            raise ValueError("No person detected in the clip")
+        self._report(phase="refine", message="Refining trajectories…", done=0, total=len(d.t))
         r = self.refine(d)
         self._check()
         rcfg = copy.deepcopy(self.cfg.retarget)
@@ -696,10 +696,10 @@ class ClipProcessor:
             if i % 20 == 0:
                 self._report(done=i + 1)
         fps = float(min(max(round(d.fps), 1), 120))
-        self._report(phase="export", message="Exportando…")
+        self._report(phase="export", message="Exporting…")
         npz, bvh = rec.stop(name=name, fps=fps, scale=self.cfg.export.bvh_scale)
         if npz is None:
-            raise ValueError("No hay suficientes fotogramas con persona para exportar")
+            raise ValueError("Not enough frames with a person to export")
         unity = fbx = None
         if c.export_unity:
             from .unity_export import write_unity_clip
@@ -708,16 +708,16 @@ class ClipProcessor:
             from .blender import bvh_to_fbx, find_blender
             exe = find_blender(self.cfg.export.blender_path)
             if exe:
-                self._report(message="Convirtiendo a FBX con Blender…")
+                self._report(message="Converting to FBX with Blender…")
                 try:
                     fbx = bvh_to_fbx(bvh, blender=exe)
                 except Exception as e:
                     warnings.append(str(e))
             else:
-                warnings.append("Blender no encontrado: no se generó FBX")
+                warnings.append("Blender not found: FBX was not generated")
         detected = n_valid / len(d.t)
         if detected < 0.6:
-            warnings.append(f"Persona detectada solo en el {detected * 100:.0f}% de los fotogramas")
+            warnings.append(f"Person detected in only {detected * 100:.0f}% of frames")
         return ClipResult(name, npz, bvh, unity, fbx, n_valid, detected, float(d.t[-1] - d.t[0]), fps,
                           cal_mode, d.rotation, 0.0, warnings)
 

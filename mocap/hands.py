@@ -65,7 +65,7 @@ class HandTracker:
 
     def start(self, threaded: bool = True):
         if not HAND_MODEL.exists():
-            log.warning("Falta %s (python tools/download_assets.py): sin dedos", HAND_MODEL.name)
+            log.warning("Missing %s (python tools/download_assets.py): no fingers", HAND_MODEL.name)
             return False
         import mediapipe as mp
         from mediapipe.tasks import python as mpt
@@ -81,7 +81,7 @@ class HandTracker:
             self._running = True
             self._thread = threading.Thread(target=self._run, name="hands", daemon=True)
             self._thread.start()
-        log.info("HandLandmarker listo (dedos)")
+        log.info("HandLandmarker ready (fingers)")
         return True
 
     def stop(self):
@@ -125,7 +125,7 @@ class HandTracker:
             try:
                 self._process(*job)
             except Exception:
-                log.exception("Fallo en el tracking de manos")
+                log.exception("Hand tracking failed")
             self.ms = 0.8 * self.ms + 0.2 * (time.perf_counter() - t0) * 1000
 
     def _process(self, img, image_lm, conf, t):

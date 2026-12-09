@@ -28,7 +28,7 @@ class Segmenter:
     def _load_selfie(self):
         self._tried = True
         if not SELFIE_MODEL.exists():
-            log.warning("Falta %s; usando la máscara del modelo de pose", SELFIE_MODEL.name)
+            log.warning("Missing %s; using the pose model mask", SELFIE_MODEL.name)
             self.cfg.model = "pose"
             return
         import mediapipe as mp

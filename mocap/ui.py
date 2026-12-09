@@ -120,11 +120,11 @@ def build_app(cfg: Config, pipeline: MocapPipeline) -> web.Application:
                 from .blender import bvh_to_fbx, find_blender
                 bvh = npz.with_suffix(".bvh")
                 if not bvh.exists():
-                    raise RuntimeError("Falta el BVH de esta toma")
+                    raise RuntimeError("This take has no BVH")
                 exe = find_blender(cfg.export.blender_path)
                 out = await loop.run_in_executor(None, lambda: bvh_to_fbx(bvh, blender=exe))
             else:
-                raise web.HTTPBadRequest(text="formato desconocido")
+                raise web.HTTPBadRequest(text="unknown format")
         except RuntimeError as e:
             return web.json_response({"ok": False, "error": str(e)})
         return web.json_response({"ok": True, "file": out.name})
@@ -161,11 +161,11 @@ def build_app(cfg: Config, pipeline: MocapPipeline) -> web.Application:
         while field is not None and field.name != "file":
             field = await reader.next()
         if field is None or not field.filename:
-            raise web.HTTPBadRequest(text="falta el archivo")
+            raise web.HTTPBadRequest(text="missing file")
         name = Path(field.filename).name
         stem, ext = Path(name).stem, Path(name).suffix.lower()
         if ext not in VIDEO_EXTS:
-            raise web.HTTPBadRequest(text=f"formato no soportado: {ext}")
+            raise web.HTTPBadRequest(text=f"unsupported format: {ext}")
         stem = re.sub(r"[^\w\-]+", "_", stem).strip("_") or "clip"
         dest = CLIPS_DIR / f"{stem}{ext}"
         k = 2
@@ -295,7 +295,7 @@ def serve(cfg: Config, autostart: bool = False):
     pipeline = MocapPipeline(cfg)
     app = build_app(cfg, pipeline)
     url = f"http://{cfg.ui.host}:{cfg.ui.port}/"
-    print(f"\n  Panel de MoCap: {url}\n  UDP -> {', '.join(cfg.bridge.udp_targets)}\n")
+    print(f"\n  MoCap panel: {url}\n  UDP -> {', '.join(cfg.bridge.udp_targets)}\n")
     if autostart:
         pipeline.start()
     if cfg.ui.open_browser:

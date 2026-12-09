@@ -19,9 +19,9 @@ from mocap.synthetic import animated, fake_pose
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--seconds", type=float, default=0, help="0 = infinito (sin --take)")
-    ap.add_argument("--take", action="store_true", help="grabar una toma de 6 s y salir")
-    ap.add_argument("--noise", type=float, default=0.01, help="ruido gaussiano (m) para probar el enhancer")
+    ap.add_argument("--seconds", type=float, default=0, help="0 = infinite (without --take)")
+    ap.add_argument("--take", action="store_true", help="record a 6 s take and exit")
+    ap.add_argument("--noise", type=float, default=0.01, help="gaussian noise (m) to test the enhancer")
     a = ap.parse_args()
     cfg = load_config()
     bridge = Bridge(True, cfg.bridge.udp_targets)
@@ -35,7 +35,7 @@ def main():
     rng = np.random.default_rng(0)
     t0 = time.perf_counter()
     n = 0
-    print(f"Enviando pose sintética por UDP a {cfg.bridge.udp_targets} … (Ctrl+C para salir)")
+    print(f"Sending synthetic pose over UDP to {cfg.bridge.udp_targets} … (Ctrl+C to quit)")
     try:
         while True:
             t = time.perf_counter() - t0
@@ -55,7 +55,7 @@ def main():
         pass
     if a.take:
         npz, bvh = rec.stop(name="demo_synthetic", fps=30, scale=cfg.export.bvh_scale)
-        print("Toma guardada:", npz, bvh)
+        print("Take saved:", npz, bvh)
     bridge.close()
 
 

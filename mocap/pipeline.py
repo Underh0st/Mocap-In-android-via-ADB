@@ -11,7 +11,7 @@ from .bridge import Bridge
 from .capture_adb import CaptureManager
 from .config import Config
 from .export import SessionRecorder, load_session
-from .retarget import LM_ES, Retargeter, forward_kinematics, tpose_check
+from .retarget import LM_NAMES, Retargeter, forward_kinematics, tpose_check
 from .segmentation import Segmenter
 from .skeleton import BONE_NAMES, BONES, DRAW_CONNECTIONS
 
@@ -80,7 +80,7 @@ class MocapPipeline:
             return
         self._running = True
         self.state = "loading"
-        self.message = "Cargando modelos…"
+        self.message = "Loading models…"
         self._thread = threading.Thread(target=self._run, name="pipeline", daemon=True)
         self._thread.start()
 
@@ -94,12 +94,12 @@ class MocapPipeline:
         if self.recorder.active:
             self.stop_recording()
         self.state = "idle"
-        self.message = "Detenido"
+        self.message = "Stopped"
         self.tracking = False
 
     def calibrate(self, timeout: float = 20.0):
         self._calib = {"phase": "countdown", "t": time.time() + timeout, "samples": [], "stable": 0}
-        self.message = "Calibración: ponte en T-pose de frente, palmas hacia abajo…"
+        self.message = "Calibration: stand in a T-pose facing the camera, palms down…"
 
     def start_recording(self):
         self.recorder.start()
@@ -110,9 +110,9 @@ class MocapPipeline:
         self.bridge.send_event("record", active=False)
         if npz:
             self.last_files = [npz.name, bvh.name]
-            self.message = f"Grabado: {bvh.name}"
+            self.message = f"Saved: {bvh.name}"
         else:
-            self.message = "Grabación vacía (no se detectó a nadie)"
+            self.message = "Empty recording (nobody detected)"
         return npz, bvh
 
     def replay(self, path, loop: bool = False):
@@ -164,7 +164,7 @@ class MocapPipeline:
     def process_clip(self, path, options: dict | None = None):
         from .clip import Cancelled, ClipProcessor
         if self.clip_running:
-            raise RuntimeError("Ya se está procesando un clip")
+            raise RuntimeError("A clip is already being processed")
         self.stop()
         self.stop_replay()
         if options:
@@ -176,22 +176,22 @@ class MocapPipeline:
                             "eta": None, "message": "", "result": None, "error": None}
 
         def run():
-            self.state, self.message = "clip", f"Procesando {path.name}…"
+            self.state, self.message = "clip", f"Processing {path.name}…"
             try:
                 res = proc.run(path)
                 info = res.to_dict()
                 self.clip_status.update(phase="done", result=info)
                 self.last_files = [f for f in (info["bvh"], info["fbx"], info["unity"], info["npz"]) if f]
                 warn = f" · {'; '.join(res.warnings)}" if res.warnings else ""
-                self.message = (f"Clip listo: {info['frames']} fotogramas en {info['seconds']:.0f} s, "
-                                f"calibración {info['calibration']}{warn}")
+                self.message = (f"Clip done: {info['frames']} frames in {info['seconds']:.0f} s, "
+                                f"calibration: {info['calibration']}{warn}")
                 self.state = "idle"
                 self.replay(res.npz, loop=True)
             except Cancelled:
                 self.clip_status.update(phase="cancelled")
-                self.state, self.message = "idle", "Procesado del clip cancelado"
+                self.state, self.message = "idle", "Clip processing cancelled"
             except Exception as e:
-                log.exception("Fallo procesando el clip")
+                log.exception("Clip processing failed")
                 self.clip_status.update(phase="error", error=str(e))
                 self.state, self.message = "error", f"Clip: {e}"
             finally:
@@ -266,14 +266,14 @@ class MocapPipeline:
         try:
             self._init_models()
         except Exception as e:
-            log.exception("Error cargando modelos")
+            log.exception("Error loading models")
             self.state, self.message = "error", str(e)
             self._running = False
             return
         self.capture = CaptureManager(self.cfg.capture)
         self.capture.start()
         self.state = "running"
-        self.message = "Esperando vídeo…"
+        self.message = "Waiting for video…"
         last_pose_t = 0.0
         try:
             while self._running:
@@ -287,7 +287,7 @@ class MocapPipeline:
                 elif time.time() - last_pose_t > 1.0:
                     self.quality = 0.0
         except Exception as e:
-            log.exception("Fallo en el pipeline")
+            log.exception("Pipeline failure")
             self.state, self.message = "error", str(e)
         finally:
             self.capture.stop()
@@ -346,15 +346,15 @@ class MocapPipeline:
             self._face_now = face
             frame = self.retarget.process(pose, aspect, hands, face)
             self.quality = frame.quality
-            self.missing_parts = [LM_ES[i] for i in LM_ES if pose.conf_raw[i] < 0.4]
+            self.missing_parts = [LM_NAMES[i] for i in LM_NAMES if pose.conf_raw[i] < 0.4]
             self._auto_orient(pose, w, h)
             self._handle_calibration(pose, aspect, face)
             if not self._replaying:
                 self.bridge.send_pose(frame.to_message(include_joints=True))
             self.recorder.add(pose, frame, hands, face)
-            if self.message.startswith("Esperando") or (
-                    self.message.startswith("Imagen girada") and time.time() - self._orient_msg_t > 5):
-                self.message = "Tracking activo"
+            if self.message.startswith("Waiting") or (
+                    self.message.startswith("Image rotated") and time.time() - self._orient_msg_t > 5):
+                self.message = "Tracking active"
         t3 = time.perf_counter()
 
         self.timer.put("segmentation", (t1 - t0) * 1000)
@@ -394,9 +394,9 @@ class MocapPipeline:
             self._orient_votes = 0
             self.engine.enhancer.reset()
             self._prev_body = None
-            self.message = f"Imagen girada automáticamente (rotación {cap.rotate}°)"
+            self.message = f"Image rotated automatically ({cap.rotate}°)"
             self._orient_msg_t = time.time()
-            log.info("Auto-orientación: rotate=%d", cap.rotate)
+            log.info("Auto-orientation: rotate=%d", cap.rotate)
 
     def _handle_calibration(self, pose, aspect, face=None):
         c = self._calib
@@ -409,16 +409,16 @@ class MocapPipeline:
             c["stable"] = c["stable"] + 1 if reason is None else 0
             c["reason"] = reason
             self.bridge.send_event("calib", phase="countdown", left=round(max(left, 0), 1),
-                                   waiting=reason or "¡Bien! Mantén la pose…")
+                                   waiting=reason or "Good! Hold the pose…")
             if reason:
-                self.message = f"Calibración: {reason}"
+                self.message = f"Calibration: {reason}"
             if c["stable"] >= 8:
                 c["phase"], c["t"] = "collect", now + 1.5
-                self.message = "Midiendo… no te muevas"
+                self.message = "Measuring… don't move"
                 self.bridge.send_event("calib", phase="collect")
             elif left <= 0:
                 self._calib = None
-                msg = f"Calibración fallida: {reason or 'no se detectó una T-pose estable'}"
+                msg = f"Calibration failed: {reason or 'no stable T-pose detected'}"
                 self.message = msg
                 self.bridge.send_event("calib", phase="done", ok=False, message=msg)
             return
@@ -435,12 +435,12 @@ class MocapPipeline:
                         c["samples"], aspect,
                         face_samples=faces if len(faces) >= max(3, len(c["samples"]) // 3) else None)
                     if cal.face_rest is not None:
-                        msg += " · cara neutra calibrada"
+                        msg += " · neutral face calibrated"
                     self.engine.enhancer.set_bone_lengths(cal.limb_lengths)
                     self.engine.enhancer.reset()
                     ok = True
                 except ValueError as e:
-                    msg, ok = f"Calibración fallida: {e}", False
+                    msg, ok = f"Calibration failed: {e}", False
                 self.message = msg
                 self.bridge.send_event("calib", phase="done", ok=ok, message=msg)
 

@@ -56,7 +56,7 @@ class FaceTracker:
 
     def start(self, threaded: bool = True) -> bool:
         if not FACE_MODEL.exists():
-            log.warning("Falta %s (python tools/download_assets.py): cabeza solo con BlazePose",
+            log.warning("Missing %s (python tools/download_assets.py): head from BlazePose only",
                         FACE_MODEL.name)
             return False
         import mediapipe as mp
@@ -74,7 +74,7 @@ class FaceTracker:
             self._running = True
             self._thread = threading.Thread(target=self._run, name="face", daemon=True)
             self._thread.start()
-        log.info("FaceLandmarker listo (cabeza + expresiones)")
+        log.info("FaceLandmarker ready (head + expressions)")
         return True
 
     def stop(self):
@@ -115,7 +115,7 @@ class FaceTracker:
             try:
                 self._process(*job)
             except Exception:
-                log.exception("Fallo en el tracking de cara")
+                log.exception("Face tracking failed")
             self.ms = 0.8 * self.ms + 0.2 * (time.perf_counter() - t0) * 1000
 
     def _process(self, img, image_lm, conf, t):

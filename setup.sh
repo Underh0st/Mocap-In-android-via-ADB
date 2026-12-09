@@ -9,7 +9,7 @@ if [ -z "$PY" ]; then
   done
 fi
 if [ -z "$PY" ]; then
-  echo "Python 3.10-3.12 is required" >&2
+  echo "Python 3.10 or newer is required" >&2
   exit 1
 fi
 

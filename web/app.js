@@ -304,16 +304,16 @@ function setCharacter(root, map, label) {
   const body = BONES.slice(0, BODY_COUNT).map(b => b[0]);
   const missing = body.filter(b => !map[b]);
   const fingers = BONES.slice(BODY_COUNT).filter(b => map[b[0]]).length;
-  const info = `${label}: ${body.length - missing.length} huesos de cuerpo + ${fingers}/30 de dedos` +
-    (missing.length ? ` (sin: ${missing.join(', ')})` : '') +
-    (driver.morphs.size ? ` · ${driver.morphs.size} expresiones (blendshapes)` : ' · sin blendshapes de cara');
+  const info = `${label}: ${body.length - missing.length} body bones + ${fingers}/30 finger bones` +
+    (missing.length ? ` (missing: ${missing.join(', ')})` : '') +
+    (driver.morphs.size ? ` · ${driver.morphs.size} expressions (blendshapes)` : ' · no face blendshapes');
   setMessage(info);
   $('charinfo').textContent = info;
 }
 window.__mocap = { get driver() { return driver; }, get character() { return character; }, THREE, camera, controls };
 function loadDemo() {
   const { root, bones } = buildDemoCharacter();
-  setCharacter(root, bones, 'Maniquí demo');
+  setCharacter(root, bones, 'Demo mannequin');
 }
 loadDemo();
 
@@ -353,15 +353,15 @@ function useLoaded(root, label) {
     }
   });
   const map = autoMap(root);
-  if (!map.Hips) { setMessage(`${label}: no se encontraron huesos humanoides`); return; }
+  if (!map.Hips) { setMessage(`${label}: no humanoid bones found`); return; }
   fitCharacter(root);
   setCharacter(root, map, label);
   localStorage.setItem('mocap.character', label);
 }
 
 async function loadCharacterUrl(url, label) {
-  setMessage(`Cargando ${label}…`);
-  $('charinfo').textContent = `Cargando ${label}…`;
+  setMessage(`Loading ${label}…`);
+  $('charinfo').textContent = `Loading ${label}…`;
   try {
     if (/\.fbx$/i.test(url)) {
       const { FBXLoader } = await import('three/addons/loaders/FBXLoader.js');
@@ -369,7 +369,7 @@ async function loadCharacterUrl(url, label) {
     } else {
       useLoaded((await new GLTFLoader().loadAsync(url)).scene, label);
     }
-  } catch (err) { setMessage(`Error cargando ${label}: ${err.message}`); }
+  } catch (err) { setMessage(`Error loading ${label}: ${err.message}`); }
 }
 
 $('glb').onchange = async (e) => {
@@ -383,13 +383,13 @@ $('glb').onchange = async (e) => {
     } else {
       new GLTFLoader().parse(buf, '', (g) => useLoaded(g.scene, f.name), (err) => setMessage('Error: ' + err.message));
     }
-  } catch (err) { setMessage(`Error cargando ${f.name}: ${err.message}`); }
+  } catch (err) { setMessage(`Error loading ${f.name}: ${err.message}`); }
 };
 
 async function refreshCharacters() {
   const list = await api('/api/characters');
   const sel = $('charlist');
-  sel.innerHTML = '<option value="">Maniquí demo</option>' + list.map(c =>
+  sel.innerHTML = '<option value="">Demo mannequin</option>' + list.map(c =>
     `<option value="${c.url}">${c.name} (${c.format.toUpperCase()})</option>`).join('');
   sel.onchange = () => sel.value ? loadCharacterUrl(sel.value, sel.selectedOptions[0].textContent) : loadDemo();
   const last = localStorage.getItem('mocap.character');
@@ -454,10 +454,10 @@ const cd = $('countdown');
 function onCalib(msg) {
   if (msg.phase === 'collect') {
     cd.classList.remove('hidden');
-    cd.innerHTML = '¡Quieto!<small>midiendo…</small>';
+    cd.innerHTML = 'Hold still!<small>measuring…</small>';
   } else if (msg.phase === 'countdown') {
     cd.classList.remove('hidden');
-    cd.innerHTML = `T-POSE<small>${msg.waiting || 'Ponte en T-pose · palmas abajo'} (${Math.ceil(msg.left)} s)</small>`;
+    cd.innerHTML = `T-POSE<small>${msg.waiting || 'Stand in a T-pose · palms down'} (${Math.ceil(msg.left)} s)</small>`;
   } else if (msg.phase === 'done') {
     cd.innerHTML = msg.ok ? `✔<small>${msg.message}</small>` : `✖<small>${msg.message}</small>`;
     setTimeout(() => cd.classList.add('hidden'), 2500);
@@ -470,18 +470,18 @@ const api = (path, body) => fetch(path, body === undefined ? {} : {
 function setMessage(t) { $('message').textContent = t; }
 
 async function refreshDevices() {
-  $('devinfo').textContent = 'Buscando…';
+  $('devinfo').textContent = 'Searching…';
   const d = await api('/api/devices');
   const sel = $('device');
   const cur = sel.value;
-  sel.innerHTML = '<option value="">(primer dispositivo)</option>' + d.devices.map(x =>
+  sel.innerHTML = '<option value="">(first device)</option>' + d.devices.map(x =>
     `<option value="${x.serial}">${x.model || x.serial} · ${x.state}</option>`).join('');
   sel.value = cur;
   const notes = [];
-  notes.push(d.adb ? `adb: ${d.adb}` : '⚠ adb no encontrado');
-  notes.push(d.scrcpy_server ? `scrcpy-server v${d.scrcpy_version ?? '?'}` : '⚠ scrcpy-server no encontrado (tools/download_assets.py)');
-  if (d.devices.some(x => x.state === 'unauthorized')) notes.push('⚠ Acepta la depuración USB en el teléfono');
-  if (!d.devices.length) notes.push('Sin dispositivos: conecta el USB y activa la depuración USB');
+  notes.push(d.adb ? `adb: ${d.adb}` : '⚠ adb not found');
+  notes.push(d.scrcpy_server ? `scrcpy-server v${d.scrcpy_version ?? '?'}` : '⚠ scrcpy-server not found (tools/download_assets.py)');
+  if (d.devices.some(x => x.state === 'unauthorized')) notes.push('⚠ Accept USB debugging on the phone');
+  if (!d.devices.length) notes.push('No devices: plug in the USB cable and enable USB debugging');
   $('devinfo').innerHTML = notes.join('<br>');
 }
 $('refresh').onclick = refreshDevices;
@@ -511,13 +511,13 @@ $('rec').onclick = async () => {
   if (!recording) await api('/api/record/start', {});
   else {
     const r = await api('/api/record/stop', {});
-    setMessage(r.ok ? `Guardado ${r.bvh}` : 'Grabación vacía');
+    setMessage(r.ok ? `Saved ${r.bvh}` : 'Empty recording');
   }
   refreshRecordings();
 };
 
 const fileLink = (f, label, fmt, npz) => f ? `<a href="/recordings/${f}">${label}</a>`
-  : `<button data-export="${fmt}" data-file="${npz}" title="Generar ${label}">+${label}</button>`;
+  : `<button data-export="${fmt}" data-file="${npz}" title="Generate ${label}">+${label}</button>`;
 
 async function refreshRecordings() {
   const list = await api('/api/recordings');
@@ -526,7 +526,7 @@ async function refreshRecordings() {
       ${r.bvh ? `<a href="/recordings/${r.bvh}">BVH</a>` : ''}
       ${fileLink(r.fbx, 'FBX', 'fbx', r.npz)}
       ${fileLink(r.unity, 'Unity', 'unity', r.npz)}
-      <button data-replay="${r.npz}">▶</button></div>`).join('') || '<div class="hint">Sin grabaciones</div>';
+      <button data-replay="${r.npz}">▶</button></div>`).join('') || '<div class="hint">No recordings</div>';
   $('recordings').querySelectorAll('[data-replay]').forEach(b => {
     b.onclick = () => api('/api/replay', { file: b.dataset.replay });
   });
@@ -544,7 +544,7 @@ async function refreshRecordings() {
 let clips = [];
 function showClipMeta() {
   const c = clips.find(x => x.name === $('cliplist').value);
-  $('clipmeta').textContent = !c ? '' : c.error ? `No se puede leer: ${c.error}` :
+  $('clipmeta').textContent = !c ? '' : c.error ? `Cannot read: ${c.error}` :
     `${c.width}×${c.height} · ${c.fps} fps · ${c.duration.toFixed(1)} s · ${c.size_mb} MB`;
 }
 async function refreshClips(select) {
@@ -552,7 +552,7 @@ async function refreshClips(select) {
   const sel = $('cliplist');
   const cur = select || sel.value;
   sel.innerHTML = clips.length ? clips.map(c => `<option value="${c.name}">${c.name}</option>`).join('')
-    : '<option value="">(sin clips)</option>';
+    : '<option value="">(no clips)</option>';
   if (cur && clips.some(c => c.name === cur)) sel.value = cur;
   showClipMeta();
 }
@@ -574,19 +574,19 @@ $('clipfile').onchange = () => {
   xhr.onload = () => {
     setBar('clipupload', null);
     $('clipfile').value = '';
-    if (xhr.status !== 200) { setMessage(`Error al subir: ${xhr.responseText}`); return; }
+    if (xhr.status !== 200) { setMessage(`Upload failed: ${xhr.responseText}`); return; }
     const r = JSON.parse(xhr.responseText);
-    setMessage(`Subido ${r.name} (${r.size_mb} MB)`);
+    setMessage(`Uploaded ${r.name} (${r.size_mb} MB)`);
     refreshClips(r.name);
   };
-  xhr.onerror = () => { setBar('clipupload', null); setMessage('Error al subir el vídeo'); };
+  xhr.onerror = () => { setBar('clipupload', null); setMessage('Video upload failed'); };
   setBar('clipupload', 0);
   xhr.send(fd);
 };
 
 $('clipdel').onclick = async () => {
   const name = $('cliplist').value;
-  if (!name || !confirm(`¿Borrar ${name} de la carpeta clips/?`)) return;
+  if (!name || !confirm(`Delete ${name} from the clips/ folder?`)) return;
   await api('/api/clips/delete', { name });
   refreshClips();
 };
@@ -600,7 +600,7 @@ $('clip_min_cutoff').oninput = () => { $('v_clip_min_cutoff').textContent = $('c
 
 $('clipgo').onclick = async () => {
   const name = $('cliplist').value;
-  if (!name) { setMessage('Sube o elige un clip primero'); return; }
+  if (!name) { setMessage('Upload or pick a clip first'); return; }
   const options = {
     ...CLIP_QUALITY[$('clip_quality').value],
     rotate: $('clip_rotate').value, calibration: $('clip_calibration').value,
@@ -615,8 +615,8 @@ $('clipgo').onclick = async () => {
 };
 $('clipcancel').onclick = () => api('/api/clip/cancel', {});
 
-const CLIP_PHASES = { open: 'Abriendo vídeo', orient: 'Detectando orientación', detect: 'Analizando',
-  refine: 'Refinando trayectorias', export: 'Exportando', done: 'Listo', cancelled: 'Cancelado', error: 'Error' };
+const CLIP_PHASES = { open: 'Opening video', orient: 'Detecting orientation', detect: 'Analyzing',
+  refine: 'Refining trajectories', export: 'Exporting', done: 'Done', cancelled: 'Cancelled', error: 'Error' };
 let clipPhase = null;
 function showClip(c) {
   if (!c) return;
@@ -628,12 +628,12 @@ function showClip(c) {
   let txt = `${CLIP_PHASES[c.phase] || c.phase} · ${c.file}`;
   if (c.phase === 'detect' && c.total) {
     txt += ` · ${c.done}/${c.total} · ${c.fps} fps`;
-    if (c.eta !== null && c.eta !== undefined) txt += ` · quedan ~${Math.ceil(c.eta)} s`;
+    if (c.eta !== null && c.eta !== undefined) txt += ` · ~${Math.ceil(c.eta)} s left`;
   }
   if (c.phase === 'done' && c.result) {
     const r = c.result;
-    txt = `Listo: ${r.frames} fotogramas (${(r.detected * 100).toFixed(0)}% con persona), ` +
-      `${r.fps} fps, calibración ${r.calibration}, ${r.seconds} s de proceso.`;
+    txt = `Done: ${r.frames} frames (person in ${(r.detected * 100).toFixed(0)}%), ` +
+      `${r.fps} fps, calibration: ${r.calibration}, processed in ${r.seconds} s.`;
     if (r.warnings.length) txt += ' ⚠ ' + r.warnings.join(' · ');
   }
   if (c.phase === 'error') txt += `: ${c.error}`;
@@ -702,8 +702,8 @@ document.querySelectorAll('.tabs button').forEach(b => {
   };
 });
 
-const STAGE_NAMES = { segmentation: 'Segmentación', pose_enhancer: 'Pose + enhancer', retarget_send: 'Retarget + envío',
-  frame_to_send: 'Frame → envío (total)', preview: 'Vista previa (MJPEG)' };
+const STAGE_NAMES = { segmentation: 'Segmentation', pose_enhancer: 'Pose + enhancer', retarget_send: 'Retarget + send',
+  frame_to_send: 'Frame → send (total)', preview: 'Preview (MJPEG)' };
 async function pollStatus() {
   try {
     const s = await api('/api/status');
@@ -712,20 +712,20 @@ async function pollStatus() {
     if (s.message) setMessage(s.message);
     if (s.rotate !== undefined && document.activeElement !== $('rotate')) $('rotate').value = String(s.rotate);
     $('fps').textContent = s.fps.toFixed(0);
-    $('quality').textContent = s.tracking ? `${s.quality.toFixed(0)}%` : 'sin persona';
+    $('quality').textContent = s.tracking ? `${s.quality.toFixed(0)}%` : 'no person';
     const lat = s.stages_ms.frame_to_send;
     $('latency').textContent = lat ? `${lat.toFixed(0)} ms` : '–';
     $('stages').innerHTML = Object.entries(s.stages_ms).map(([k, v]) =>
       `<tr><td>${STAGE_NAMES[k] ?? k}</td><td>${v.toFixed(1)}</td></tr>`).join('');
     const c = s.capture || {};
     $('capinfo').innerHTML = c.state ? `${c.state} · ${c.message || ''}<br>${c.width}×${c.height} @ ${c.fps} fps · ${c.serial || ''}` : '–';
-    const miss = s.missing_parts && s.missing_parts.length ? ` · ⚠ No se ve: ${s.missing_parts.join(', ')}` :
-      (s.tracking ? ' · ✔ cuerpo completo en cuadro' : '');
-    $('calinfo').textContent = (s.calibrated ? `Calibrado · altura ≈ ${s.calibration.height} m` : 'Sin calibrar') + miss;
+    const miss = s.missing_parts && s.missing_parts.length ? ` · ⚠ Not visible: ${s.missing_parts.join(', ')}` :
+      (s.tracking ? ' · ✔ full body in frame' : '');
+    $('calinfo').textContent = (s.calibrated ? `Calibrated · height ≈ ${s.calibration.height} m` : 'Not calibrated') + miss;
     recording = s.recording;
     $('rec').classList.toggle('on', recording);
-    $('rec').textContent = recording ? '■ Parar' : '● Grabar';
-    $('recinfo').textContent = recording ? `${s.rec_frames} frames` : (s.replaying ? 'reproduciendo…' : '');
+    $('rec').textContent = recording ? '■ Stop' : '● Record';
+    $('recinfo').textContent = recording ? `${s.rec_frames} frames` : (s.replaying ? 'replaying…' : '');
     showClip(s.clip);
   } catch (e) {}
   setTimeout(pollStatus, 500);

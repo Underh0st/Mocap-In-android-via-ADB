@@ -21,7 +21,7 @@ def main():
     ap.add_argument("session")
     ap.add_argument("--out")
     ap.add_argument("--fps", type=float)
-    ap.add_argument("--scale", type=float, help="100 = cm (Mixamo), 1 = metros")
+    ap.add_argument("--scale", type=float, help="100 = cm (Mixamo), 1 = metres")
     ap.add_argument("--reprocess", action="store_true")
     ap.add_argument("--min-cutoff", type=float)
     ap.add_argument("--beta", type=float)
@@ -61,7 +61,7 @@ def main():
         bones = BONE_NAMES
     out = Path(a.out) if a.out else path.with_name(path.stem + ("_reproc" if a.reprocess else "") + ".bvh")
     write_bvh(out, t, root, rot, a.fps or cfg.export.bvh_fps, a.scale or cfg.export.bvh_scale, bones)
-    print("BVH:", out, f"({len(t)} frames origen)")
+    print("BVH:", out, f"({len(t)} source frames)")
 
 
 if __name__ == "__main__":

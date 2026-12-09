@@ -54,7 +54,7 @@ def bvh_to_fbx(bvh: Path, fbx: Path | None = None, blender: str | None = None,
                timeout: float = 300.0) -> Path:
     blender = blender or find_blender()
     if not blender:
-        raise RuntimeError("Blender no encontrado (instálalo o define la variable BLENDER)")
+        raise RuntimeError("Blender not found (install it or set the BLENDER environment variable)")
     bvh = Path(bvh)
     fbx = Path(fbx) if fbx else bvh.with_suffix(".fbx")
     script = ROOT / "tools" / "bvh_to_fbx.py"
@@ -64,5 +64,5 @@ def bvh_to_fbx(bvh: Path, fbx: Path | None = None, blender: str | None = None,
                          creationflags=_NO_WINDOW, encoding="utf-8", errors="replace")
     if res.returncode != 0 or not fbx.exists():
         tail = (res.stderr or res.stdout or "").strip().splitlines()[-5:]
-        raise RuntimeError("Blender no pudo exportar el FBX: " + " | ".join(tail))
+        raise RuntimeError("Blender failed to export the FBX: " + " | ".join(tail))
     return fbx

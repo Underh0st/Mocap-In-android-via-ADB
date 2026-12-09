@@ -83,7 +83,7 @@ def find_adb(configured: str = "") -> str | None:
     best = max(found, key=lambda x: x[0])[1]
     _ADB_CACHE["best"] = best
     if len({v for v, _ in found}) > 1:
-        log.info("Varios adb encontrados; se usa el más nuevo: %s", best)
+        log.info("Several adb binaries found; using the newest: %s", best)
     return best
 
 
@@ -103,7 +103,7 @@ def list_devices(adb: str | None = None) -> list[dict]:
     try:
         txt = run_adb(adb, ["devices", "-l"], timeout=8)
     except Exception as e:
-        log.warning("adb devices falló: %s", e)
+        log.warning("adb devices failed: %s", e)
         return []
     devs = []
     for line in txt.splitlines()[1:]:
@@ -192,7 +192,7 @@ def _recv_exact(sock: socket.socket, n: int) -> bytes:
     while len(buf) < n:
         chunk = sock.recv(n - len(buf))
         if not chunk:
-            raise EOFError("stream cerrado por el dispositivo")
+            raise EOFError("stream closed by the device")
         buf += chunk
     return bytes(buf)
 
@@ -215,16 +215,16 @@ class ScrcpyCameraSource(Source):
     def open(self):
         path, version = find_scrcpy_server(self.cfg.scrcpy_server, self.cfg.scrcpy_version)
         if not path:
-            raise RuntimeError("No se encontró scrcpy-server. Ejecuta: python tools/download_assets.py")
+            raise RuntimeError("scrcpy-server not found. Run: python tools/download_assets.py")
         if not version:
-            raise RuntimeError("No se pudo determinar la versión de scrcpy-server "
-                               "(pon capture.scrcpy_version en config.json)")
+            raise RuntimeError("Could not determine the scrcpy-server version "
+                               "(set capture.scrcpy_version in config.json)")
         run_adb(self.adb, ["push", path, self.REMOTE_PATH], self.serial, timeout=30)
         scid = f"{secrets.randbits(31):08x}"
         out = run_adb(self.adb, ["forward", "tcp:0", f"localabstract:scrcpy_{scid}"], self.serial)
         self.port = int(out.strip().splitlines()[-1]) if out.strip() else None
         if not self.port:
-            raise RuntimeError("adb forward no devolvió puerto")
+            raise RuntimeError("adb forward returned no port")
         cam = (f"camera_id={self.cfg.camera_id}" if self.cfg.camera_id
                else f"camera_facing={self.cfg.camera_facing}")
         args = [
@@ -237,7 +237,7 @@ class ScrcpyCameraSource(Source):
             "send_dummy_byte=true",
         ]
         cmd = [self.adb] + (["-s", self.serial] if self.serial else []) + ["shell"] + args
-        log.info("Iniciando scrcpy-server %s (%s)", version, cam)
+        log.info("Starting scrcpy-server %s (%s)", version, cam)
         self.proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                      creationflags=_NO_WINDOW)
         threading.Thread(target=self._pump_log, daemon=True).start()
@@ -245,7 +245,7 @@ class ScrcpyCameraSource(Source):
         deadline = time.time() + 8.0
         while True:
             if self.proc.poll() is not None:
-                raise RuntimeError("scrcpy-server terminó: " + self._last_log())
+                raise RuntimeError("scrcpy-server exited: " + self._last_log())
             try:
                 s = socket.create_connection(("127.0.0.1", self.port), timeout=2.0)
                 s.settimeout(3.0)
@@ -256,17 +256,17 @@ class ScrcpyCameraSource(Source):
             except OSError:
                 pass
             if time.time() > deadline:
-                raise RuntimeError("Timeout conectando con scrcpy-server: " + self._last_log())
+                raise RuntimeError("Timed out connecting to scrcpy-server: " + self._last_log())
             time.sleep(0.15)
 
         self.sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
         self.sock.settimeout(5.0)
         codec, w, h = struct.unpack(">III", _recv_exact(self.sock, 12))
         if codec in (0, 1):
-            raise RuntimeError("El teléfono no pudo abrir la cámara: " + self._last_log())
+            raise RuntimeError("The phone could not open the camera: " + self._last_log())
         self.size = (w, h)
         self.decoder = H264Decoder()
-        log.info("Stream de cámara %dx%d", w, h)
+        log.info("Camera stream %dx%d", w, h)
 
     def _pump_log(self):
         proc = self.proc
@@ -281,7 +281,7 @@ class ScrcpyCameraSource(Source):
     def _last_log(self) -> str:
         time.sleep(0.2)
         errs = [l for l in self.server_log if "ERROR" in l or "Exception" in l]
-        return (errs[-1] if errs else (self.server_log[-1] if self.server_log else "sin detalles"))
+        return (errs[-1] if errs else (self.server_log[-1] if self.server_log else "no details"))
 
     def read(self) -> np.ndarray:
         while not self._pending:
@@ -342,7 +342,7 @@ class ScreenrecordSource(Source):
         while not self._pending:
             chunk = self.proc.stdout.read(65536)
             if not chunk:
-                raise EOFError("screenrecord terminó (límite de 3 min o desconexión)")
+                raise EOFError("screenrecord ended (3 min limit or disconnect)")
             self._pending.extend(self.decoder.decode_stream(chunk))
         img = self._pending.pop()
         self._pending.clear()
@@ -367,14 +367,14 @@ class WebcamSource(Source):
         if not self.cap.isOpened() and api != cv2.CAP_ANY:
             self.cap = cv2.VideoCapture(self.cfg.webcam_index, cv2.CAP_ANY)
         if not self.cap.isOpened():
-            raise RuntimeError(f"No se pudo abrir la cámara {self.cfg.webcam_index}")
+            raise RuntimeError(f"Could not open camera {self.cfg.webcam_index}")
         self.cap.set(cv2.CAP_PROP_FPS, self.cfg.max_fps)
         self.cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
 
     def read(self) -> np.ndarray:
         ok, img = self.cap.read()
         if not ok:
-            raise EOFError("webcam sin frames")
+            raise EOFError("webcam returned no frames")
         return img
 
     def close(self):
@@ -394,7 +394,7 @@ class FileSource(Source):
 
     def open(self):
         if not os.path.isfile(self.cfg.file_path):
-            raise RuntimeError(f"No existe el archivo: {self.cfg.file_path}")
+            raise RuntimeError(f"File not found: {self.cfg.file_path}")
         self.cap = cv2.VideoCapture(self.cfg.file_path)
         fps = self.cap.get(cv2.CAP_PROP_FPS) or 30
         self.period = 1.0 / max(1.0, min(fps, 120.0))
@@ -404,11 +404,11 @@ class FileSource(Source):
         ok, img = self.cap.read()
         if not ok:
             if not self.cfg.loop_file:
-                raise EOFError("fin del archivo")
+                raise EOFError("end of file")
             self.cap.set(cv2.CAP_PROP_POS_FRAMES, 0)
             ok, img = self.cap.read()
             if not ok:
-                raise EOFError("archivo ilegible")
+                raise EOFError("unreadable file")
         self.next_t += self.period
         delay = self.next_t - time.perf_counter()
         if delay > 0:
@@ -484,16 +484,16 @@ class CaptureManager:
             return FileSource(self.cfg)
         adb = find_adb(self.cfg.adb_path)
         if not adb:
-            raise RuntimeError("No se encontró adb. Instala platform-tools o scrcpy (ver README).")
+            raise RuntimeError("adb not found. Install platform-tools or scrcpy (see README).")
         devices = [d for d in list_devices(adb) if d["state"] == "device"]
         serial = self.cfg.serial
         if serial and not any(d["serial"] == serial for d in devices):
-            raise DeviceWaiting(f"Esperando al dispositivo {serial}…")
+            raise DeviceWaiting(f"Waiting for device {serial}…")
         if not devices:
             others = list_devices(adb)
             if any(d["state"] == "unauthorized" for d in others):
-                raise DeviceWaiting("Dispositivo NO autorizado: acepta el diálogo de depuración USB en el teléfono")
-            raise DeviceWaiting("Esperando dispositivo ADB (conecta el USB y activa la depuración)…")
+                raise DeviceWaiting("Device NOT authorized: accept the USB debugging prompt on the phone")
+            raise DeviceWaiting("Waiting for ADB device (plug in USB and enable debugging)…")
         serial = serial or devices[0]["serial"]
         self.status["serial"] = serial
         if src == "screenrecord":
@@ -504,12 +504,12 @@ class CaptureManager:
         while self._running:
             src = None
             try:
-                self._set("connecting", "Conectando…")
+                self._set("connecting", "Connecting…")
                 src = self._make_source()
                 self._source = src
                 src.open()
-                self._set("streaming", f"Transmitiendo ({src.name})")
-                log.info("Captura activa: %s", src.name)
+                self._set("streaming", f"Streaming ({src.name})")
+                log.info("Capture running: %s", src.name)
                 while self._running:
                     img = src.read()
                     rot = _ROTATIONS.get(int(self.cfg.rotate) % 360)
@@ -530,7 +530,7 @@ class CaptureManager:
                 self._set("waiting", str(e))
             except Exception as e:
                 if self._running:
-                    log.warning("Captura interrumpida: %s", e)
+                    log.warning("Capture interrupted: %s", e)
                     self._set("reconnecting", f"{type(e).__name__}: {e}")
             finally:
                 if src:

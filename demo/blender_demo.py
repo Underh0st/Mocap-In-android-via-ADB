@@ -28,4 +28,4 @@ for area in bpy.context.screen.areas if bpy.context.screen else []:
             if space.type == "VIEW_3D":
                 space.shading.type = "SOLID"
                 space.shading.color_type = "MATERIAL"
-print("MoCap demo listo: escuchando UDP 39540 (Sidebar N > MoCap)")
+print("MoCap demo ready: listening on UDP 39540 (Sidebar N > MoCap)")

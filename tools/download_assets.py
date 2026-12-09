@@ -33,10 +33,10 @@ THREE_FILES = {
 
 def fetch(url: str, dest: Path, force: bool):
     if dest.exists() and dest.stat().st_size > 0 and not force:
-        print(f"  [ok] {dest.relative_to(ROOT)} (ya existe)")
+        print(f"  [ok] {dest.relative_to(ROOT)} (already present)")
         return
     dest.parent.mkdir(parents=True, exist_ok=True)
-    print(f"  [descarga] {dest.relative_to(ROOT)}  <- {url}")
+    print(f"  [download] {dest.relative_to(ROOT)}  <- {url}")
     req = urllib.request.Request(url, headers={"User-Agent": "mocap-adb-setup"})
     with urllib.request.urlopen(req, timeout=60) as r:
         data = r.read()
@@ -52,7 +52,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--force", action="store_true")
     a = ap.parse_args(argv)
-    print("Modelos MediaPipe:")
+    print("MediaPipe models:")
     for n in ("full", "lite", "heavy"):
         fetch(POSE[n], MODELS / f"pose_landmarker_{n}.task", a.force)
     fetch(SELFIE, MODELS / "selfie_segmenter.tflite", a.force)
@@ -65,7 +65,7 @@ def main(argv=None):
     print(f"three.js r{THREE_VERSION.split('.')[1]}:")
     for rel, url in THREE_FILES.items():
         fetch(url, VENDOR / rel, a.force)
-    print("\nListo. Siguiente paso:  python run.py")
+    print("\nDone. Next step:  python run.py")
 
 
 if __name__ == "__main__":

@@ -8,18 +8,18 @@ from mocap.config import load_config
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description="MoCap ADB — motion capture con la cámara del móvil")
-    ap.add_argument("--config", help="ruta a config.json")
+    ap = argparse.ArgumentParser(description="MoCap ADB - motion capture with your phone camera")
+    ap.add_argument("--config", help="path to config.json")
     ap.add_argument("--source", choices=["scrcpy", "screenrecord", "webcam", "file"])
-    ap.add_argument("--serial", help="serial ADB del teléfono")
-    ap.add_argument("--file", help="vídeo de prueba (implica --source file)")
-    ap.add_argument("--webcam", type=int, help="índice de webcam (implica --source webcam)")
+    ap.add_argument("--serial", help="phone ADB serial")
+    ap.add_argument("--file", help="test video (implies --source file)")
+    ap.add_argument("--webcam", type=int, help="webcam index (implies --source webcam)")
     ap.add_argument("--rotate", type=int, choices=[0, 90, 180, 270])
-    ap.add_argument("--front", action="store_true", help="usar la cámara frontal")
+    ap.add_argument("--front", action="store_true", help="use the front camera")
     ap.add_argument("--model", choices=["lite", "full", "heavy"])
     ap.add_argument("--port", type=int)
     ap.add_argument("--no-browser", action="store_true")
-    ap.add_argument("--start", action="store_true", help="arrancar la captura al iniciar")
+    ap.add_argument("--start", action="store_true", help="start capturing on launch")
     ap.add_argument("-v", "--verbose", action="store_true")
     a = ap.parse_args(argv)
     for stream in (sys.stdout, sys.stderr):

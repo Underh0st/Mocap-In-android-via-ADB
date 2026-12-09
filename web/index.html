@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <title>MoCap ADB</title>
@@ -19,96 +19,96 @@
   <div id="message" class="msg"></div>
   <div class="spacer"></div>
   <div class="metric"><span>FPS</span><b id="fps">0</b></div>
-  <div class="metric"><span>Calidad</span><b id="quality">0%</b></div>
-  <div class="metric"><span>Latencia interna</span><b id="latency">–</b></div>
+  <div class="metric"><span>Quality</span><b id="quality">0%</b></div>
+  <div class="metric"><span>Internal latency</span><b id="latency">–</b></div>
 </header>
 
 <main>
   <aside class="panel">
     <section>
-      <h3>1 · Dispositivo</h3>
-      <label>Fuente
+      <h3>1 · Device</h3>
+      <label>Source
         <select id="source">
-          <option value="scrcpy">Cámara del teléfono (scrcpy, USB)</option>
-          <option value="screenrecord">Pantalla del teléfono (screenrecord)</option>
-          <option value="webcam">Webcam / DroidCam (prueba)</option>
-          <option value="file">Archivo de vídeo (prueba)</option>
+          <option value="scrcpy">Phone camera (scrcpy, USB)</option>
+          <option value="screenrecord">Phone screen (screenrecord)</option>
+          <option value="webcam">Webcam / DroidCam (testing)</option>
+          <option value="file">Video file (testing)</option>
         </select>
       </label>
       <div class="row" data-for="scrcpy screenrecord">
-        <select id="device"><option value="">(primer dispositivo)</option></select>
-        <button id="refresh" title="Buscar dispositivos">⟳</button>
+        <select id="device"><option value="">(first device)</option></select>
+        <button id="refresh" title="Scan for devices">⟳</button>
       </div>
       <div class="row" data-for="scrcpy">
-        <label>Cámara <select id="facing"><option value="back">Trasera</option><option value="front">Frontal</option></select></label>
-        <label>Tamaño <select id="maxsize"><option>640</option><option selected>960</option><option>1280</option></select></label>
+        <label>Camera <select id="facing"><option value="back">Back</option><option value="front">Front</option></select></label>
+        <label>Size <select id="maxsize"><option>640</option><option selected>960</option><option>1280</option></select></label>
       </div>
-      <label data-for="scrcpy screenrecord webcam file">Rotación
-        <select id="rotate"><option value="0">0°</option><option value="90">90° (teléfono vertical)</option><option value="180">180°</option><option value="270">270°</option></select>
+      <label data-for="scrcpy screenrecord webcam file">Rotation
+        <select id="rotate"><option value="0">0°</option><option value="90">90° (portrait phone)</option><option value="180">180°</option><option value="270">270°</option></select>
       </label>
-      <label class="check" data-for="scrcpy screenrecord webcam file"><input type="checkbox" id="auto_rotate" checked> Auto-orientar (si te ve al revés o de lado)</label>
-      <label data-for="webcam">Índice de webcam <input id="webcam" type="number" value="0" min="0"></label>
-      <label data-for="file">Ruta del vídeo <input id="filepath" type="text" placeholder="C:\videos\prueba.mp4"></label>
+      <label class="check" data-for="scrcpy screenrecord webcam file"><input type="checkbox" id="auto_rotate" checked> Auto-orient (if you appear upside down or sideways)</label>
+      <label data-for="webcam">Webcam index <input id="webcam" type="number" value="0" min="0"></label>
+      <label data-for="file">Video path <input id="filepath" type="text" placeholder="C:\videos\test.mp4"></label>
       <div id="devinfo" class="hint"></div>
       <div class="row">
-        <button id="start" class="primary">▶ Iniciar</button>
-        <button id="stop">■ Detener</button>
+        <button id="start" class="primary">▶ Start</button>
+        <button id="stop">■ Stop</button>
       </div>
     </section>
 
     <section>
-      <h3>Clip de vídeo</h3>
-      <label class="file">Subir vídeo <input type="file" id="clipfile" accept="video/*,.mkv,.avi,.mts,.m2ts"></label>
+      <h3>Video clip</h3>
+      <label class="file">Upload video <input type="file" id="clipfile" accept="video/*,.mkv,.avi,.mts,.m2ts"></label>
       <div id="clipupload" class="progress hidden"><div></div></div>
       <div class="row">
-        <select id="cliplist"><option value="">(sin clips)</option></select>
-        <button id="clipdel" title="Borrar clip">✕</button>
+        <select id="cliplist"><option value="">(no clips)</option></select>
+        <button id="clipdel" title="Delete clip">✕</button>
       </div>
       <div id="clipmeta" class="hint"></div>
-      <label>Precisión
+      <label>Accuracy
         <select id="clip_quality">
-          <option value="max">Máxima: 2 modelos + espejo</option>
-          <option value="balanced">Equilibrada: 1 modelo + espejo</option>
-          <option value="fast">Rápida: 1 modelo</option>
+          <option value="max">Maximum: 2 models + mirror</option>
+          <option value="balanced">Balanced: 1 model + mirror</option>
+          <option value="fast">Fast: 1 model</option>
         </select>
       </label>
-      <label>Orientación
-        <select id="clip_rotate"><option value="auto">Automática</option><option value="0">0°</option><option value="90">90°</option><option value="180">180°</option><option value="270">270°</option></select>
+      <label>Orientation
+        <select id="clip_rotate"><option value="auto">Automatic</option><option value="0">0°</option><option value="90">90°</option><option value="180">180°</option><option value="270">270°</option></select>
       </label>
-      <label>Calibración
+      <label>Calibration
         <select id="clip_calibration">
-          <option value="auto">Automática (T-pose del clip o estimada)</option>
-          <option value="saved">La guardada (misma cámara y persona)</option>
-          <option value="none">Ninguna</option>
+          <option value="auto">Automatic (T-pose in clip or estimated)</option>
+          <option value="saved">Saved one (same camera and person)</option>
+          <option value="none">None</option>
         </select>
       </label>
-      <label class="check"><input type="checkbox" id="clip_hands" checked> Dedos</label>
-      <label class="check"><input type="checkbox" id="clip_face" checked> Cabeza y expresiones</label>
-      <label class="check"><input type="checkbox" id="clip_foot_lock" checked> IK de pies</label>
-      <label class="check"><input type="checkbox" id="clip_mirror"> Modo espejo</label>
-      <label>Suavizado (Hz, menos = más suave) <span id="v_clip_min_cutoff"></span><input type="range" id="clip_min_cutoff" min="0.5" max="5" step="0.1" value="1.6"></label>
+      <label class="check"><input type="checkbox" id="clip_hands" checked> Fingers</label>
+      <label class="check"><input type="checkbox" id="clip_face" checked> Head and expressions</label>
+      <label class="check"><input type="checkbox" id="clip_foot_lock" checked> Foot IK</label>
+      <label class="check"><input type="checkbox" id="clip_mirror"> Mirror mode</label>
+      <label>Smoothing (Hz, lower = smoother) <span id="v_clip_min_cutoff"></span><input type="range" id="clip_min_cutoff" min="0.5" max="5" step="0.1" value="1.6"></label>
       <div class="row">
-        <label>Desde (s)<input type="number" id="clip_start" min="0" step="0.1" value="0"></label>
-        <label>Hasta (s)<input type="number" id="clip_end" min="0" step="0.1" value="0"></label>
+        <label>From (s)<input type="number" id="clip_start" min="0" step="0.1" value="0"></label>
+        <label>To (s)<input type="number" id="clip_end" min="0" step="0.1" value="0"></label>
       </div>
       <div class="row">
-        <button id="clipgo" class="primary">Procesar clip</button>
-        <button id="clipcancel">Cancelar</button>
+        <button id="clipgo" class="primary">Process clip</button>
+        <button id="clipcancel">Cancel</button>
       </div>
       <div id="clipprog" class="progress hidden"><div></div></div>
       <div id="clipinfo" class="hint"></div>
     </section>
 
     <section>
-      <h3>2 · Calibración</h3>
-      <button id="calibrate" class="wide">Calibrar T-pose (automática)</button>
-      <div id="calinfo" class="hint">Sin calibrar</div>
+      <h3>2 · Calibration</h3>
+      <button id="calibrate" class="wide">Calibrate T-pose (automatic)</button>
+      <div id="calinfo" class="hint">Not calibrated</div>
     </section>
 
     <section>
-      <h3>3 · Grabación</h3>
+      <h3>3 · Recording</h3>
       <div class="row">
-        <button id="rec" class="rec">● Grabar</button>
+        <button id="rec" class="rec">● Record</button>
         <span id="recinfo" class="hint"></span>
       </div>
       <div id="recordings" class="list"></div>
@@ -116,34 +116,34 @@
 
     <section>
       <h3>Tracking</h3>
-      <label>Filtro de fondo
+      <label>Background filter
         <select id="seg_input">
-          <option value="smart">Inteligente: protege el cuerpo (recomendado)</option>
-          <option value="strict">Estricto tipo Kinect (puede borrar manos/pies)</option>
-          <option value="off">Desactivado (más rápido)</option>
+          <option value="smart">Smart: protects the body (recommended)</option>
+          <option value="strict">Strict, Kinect-style (may erase hands/feet)</option>
+          <option value="off">Off (faster)</option>
         </select>
       </label>
-      <label class="check"><input type="checkbox" id="mirror"> Modo espejo</label>
-      <label class="check"><input type="checkbox" id="floor_lock" checked> Pegar al suelo</label>
-      <label class="check"><input type="checkbox" id="foot_lock"> IK de pies (anti-deslizamiento)</label>
-      <label>Movimiento de raíz
+      <label class="check"><input type="checkbox" id="mirror"> Mirror mode</label>
+      <label class="check"><input type="checkbox" id="floor_lock" checked> Stick to floor</label>
+      <label class="check"><input type="checkbox" id="foot_lock"> Foot IK (anti-sliding)</label>
+      <label>Root motion
         <select id="root_motion"><option value="off">Off</option><option value="xy" selected>X/Y</option><option value="xyz">X/Y/Z (experimental)</option></select>
       </label>
-      <label>Suavizado <span id="v_min_cutoff"></span><input type="range" id="min_cutoff" min="0.2" max="5" step="0.1" value="1.2"></label>
-      <label>Respuesta rápida (beta) <span id="v_beta"></span><input type="range" id="beta" min="0" max="3" step="0.05" value="0.6"></label>
-      <label>Estabilizar profundidad <span id="v_depth_lock"></span><input type="range" id="depth_lock" min="0" max="1" step="0.05" value="0.6"></label>
-      <label>Predicción (ms) <span id="v_predict_ms"></span><input type="range" id="predict_ms" min="0" max="60" step="5" value="0"></label>
+      <label>Smoothing <span id="v_min_cutoff"></span><input type="range" id="min_cutoff" min="0.2" max="5" step="0.1" value="1.2"></label>
+      <label>Fast response (beta) <span id="v_beta"></span><input type="range" id="beta" min="0" max="3" step="0.05" value="0.6"></label>
+      <label>Depth stabilization <span id="v_depth_lock"></span><input type="range" id="depth_lock" min="0" max="1" step="0.05" value="0.6"></label>
+      <label>Prediction (ms) <span id="v_predict_ms"></span><input type="range" id="predict_ms" min="0" max="60" step="5" value="0"></label>
     </section>
 
     <section>
-      <h3>Personaje</h3>
-      <label class="check"><input type="checkbox" id="show_skel"> Mostrar esqueleto de debug</label>
-      <label>Personaje (carpeta <code>characters/</code>)
-        <select id="charlist"><option value="">Maniquí demo</option></select>
+      <h3>Character</h3>
+      <label class="check"><input type="checkbox" id="show_skel"> Show debug skeleton</label>
+      <label>Character (<code>characters/</code> folder)
+        <select id="charlist"><option value="">Demo mannequin</option></select>
       </label>
-      <label class="file">…o abrir archivo .fbx / .glb <input type="file" id="glb" accept=".fbx,.glb,.gltf"></label>
+      <label class="file">…or open a .fbx / .glb file <input type="file" id="glb" accept=".fbx,.glb,.gltf"></label>
       <div id="charinfo" class="hint"></div>
-      <button id="demo">Volver al maniquí demo</button>
+      <button id="demo">Back to demo mannequin</button>
     </section>
   </aside>
 
@@ -151,23 +151,23 @@
     <canvas id="three"></canvas>
     <div id="countdown" class="countdown hidden"></div>
     <div id="vendor-warning" class="warning hidden">
-      No se encontró three.js local. Ejecuta <code>python tools/download_assets.py</code> y recarga.
+      Local three.js not found. Run <code>python tools/download_assets.py</code> and reload.
     </div>
   </section>
 
   <aside class="side">
     <div class="cam">
-      <img id="video" src="/video.mjpg" alt="Vista de cámara">
+      <img id="video" src="/video.mjpg" alt="Camera view">
       <div class="row tabs">
         <button data-mode="overlay" class="active">Overlay</button>
-        <button data-mode="mask">Máscara</button>
-        <button data-mode="camera">Cámara</button>
+        <button data-mode="mask">Mask</button>
+        <button data-mode="camera">Camera</button>
       </div>
     </div>
-    <h3>Tiempos por etapa (ms)</h3>
+    <h3>Stage timings (ms)</h3>
     <table id="stages"></table>
-    <div class="hint">“Latencia interna” = desde que el frame se decodifica hasta que se envía a Blender/three.js. Súmale ~40–70 ms de cámara + codificador + USB para el total glass-to-glass.</div>
-    <h3>Captura</h3>
+    <div class="hint">“Internal latency” = from frame decode until it is sent to Blender/three.js. Add ~40–70 ms for camera + encoder + USB to get glass-to-glass.</div>
+    <h3>Capture</h3>
     <div id="capinfo" class="hint"></div>
   </aside>
 </main>

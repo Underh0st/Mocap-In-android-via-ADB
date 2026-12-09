@@ -4,7 +4,7 @@ bl_info = {
     "version": (1, 0, 0),
     "blender": (3, 6, 0),
     "location": "View3D > Sidebar > MoCap",
-    "description": "Motion capture en vivo desde la cámara de un teléfono Android",
+    "description": "Live motion capture from an Android phone camera",
     "category": "Animation",
 }
 
@@ -180,7 +180,7 @@ class _State:
     last_msg = None
     frames = 0
     rec_t0 = None
-    status = "Detenido"
+    status = "Stopped"
 
 
 S = _State()
@@ -190,7 +190,7 @@ def bind_armature(arm):
     data = arm.data
     mapping = auto_map(data)
     if "Hips" not in mapping:
-        raise RuntimeError("No se encontró el hueso de cadera (Hips/pelvis)")
+        raise RuntimeError("Hip bone not found (Hips/pelvis)")
     Mw = arm.matrix_world
     Rw = Mw.to_3x3().normalized().to_quaternion()
     rest_q = {b.name: b.matrix_local.to_3x3().normalized().to_quaternion() for b in data.bones}
@@ -333,7 +333,7 @@ def _timer():
         try:
             apply_pose(arm, S.bind, msg, key)
             S.frames += 1
-            S.status = f"Recibiendo · frame {S.frames} · calidad {msg.get('q', 0):.0f}%"
+            S.status = f"Receiving · frame {S.frames} · quality {msg.get('q', 0):.0f}%"
         except Exception as e:
             S.status = f"Error: {e}"
     return 1.0 / 120.0
@@ -349,7 +349,7 @@ def start_listener(arm, port=39540):
     S.sock.setblocking(False)
     S.frames = 0
     n_sh = len(S.bind["shapes"])
-    S.status = f"Escuchando UDP {port}…" + (f" · {n_sh} expresiones" if n_sh else "")
+    S.status = f"Listening on UDP {port}…" + (f" · {n_sh} expressions" if n_sh else "")
     bpy.app.timers.register(_timer, first_interval=0.01)
     return S.bind
 
@@ -360,7 +360,7 @@ def stop_listener():
     S.sock = None
     if bpy.app.timers.is_registered(_timer):
         bpy.app.timers.unregister(_timer)
-    S.status = "Detenido"
+    S.status = "Stopped"
 
 
 def reset_pose(arm):
@@ -437,19 +437,19 @@ def create_demo_character(context, name="MoCapDemo"):
 
 
 class MocapProps(bpy.types.PropertyGroup):
-    port: bpy.props.IntProperty(name="Puerto UDP", default=39540, min=1024, max=65535)
-    recording: bpy.props.BoolProperty(name="Grabar keyframes", default=False)
+    port: bpy.props.IntProperty(name="UDP port", default=39540, min=1024, max=65535)
+    recording: bpy.props.BoolProperty(name="Record keyframes", default=False)
 
 
 class MOCAP_OT_start(bpy.types.Operator):
     bl_idname = "mocap.start"
-    bl_label = "Conectar al armature activo"
-    bl_description = "Enlaza el armature seleccionado (en pose de reposo) y empieza a recibir"
+    bl_label = "Connect to active armature"
+    bl_description = "Bind the selected armature (in rest pose) and start receiving"
 
     def execute(self, context):
         arm = context.active_object
         if not arm or arm.type != "ARMATURE":
-            self.report({"ERROR"}, "Selecciona un armature")
+            self.report({"ERROR"}, "Select an armature")
             return {"CANCELLED"}
         try:
             reset_pose(arm)
@@ -459,13 +459,13 @@ class MOCAP_OT_start(bpy.types.Operator):
             self.report({"ERROR"}, str(e))
             return {"CANCELLED"}
         missing = [b for b, *_ in BONES if b not in B["mapping"]]
-        self.report({"INFO"}, f"{len(B['mapping'])} huesos mapeados" + (f"; sin: {', '.join(missing)}" if missing else ""))
+        self.report({"INFO"}, f"{len(B['mapping'])} bones mapped" + (f"; missing: {', '.join(missing)}" if missing else ""))
         return {"FINISHED"}
 
 
 class MOCAP_OT_stop(bpy.types.Operator):
     bl_idname = "mocap.stop"
-    bl_label = "Detener"
+    bl_label = "Stop"
 
     def execute(self, context):
         stop_listener()
@@ -475,7 +475,7 @@ class MOCAP_OT_stop(bpy.types.Operator):
 
 class MOCAP_OT_reset(bpy.types.Operator):
     bl_idname = "mocap.reset_pose"
-    bl_label = "Volver a reposo"
+    bl_label = "Reset to rest pose"
 
     def execute(self, context):
         arm = context.active_object
@@ -486,7 +486,7 @@ class MOCAP_OT_reset(bpy.types.Operator):
 
 class MOCAP_OT_demo(bpy.types.Operator):
     bl_idname = "mocap.create_demo"
-    bl_label = "Crear personaje demo"
+    bl_label = "Create demo character"
 
     def execute(self, context):
         if context.mode != "OBJECT":

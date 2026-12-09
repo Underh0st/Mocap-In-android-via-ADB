@@ -93,7 +93,7 @@ def test_calibration_removes_camera_tilt():
     tilt = rot_x(np.radians(12)) @ rot_y(np.radians(15))
     samples = [fake_pose(tpose_landmarks() @ tilt.T, t=i / 30) for i in range(20)]
     cal, msg = r.calibrate(samples, 4 / 3, save=False)
-    assert "Calibrado" in msg
+    assert "Calibrated" in msg
     fr = r.process(fake_pose(tpose_landmarks() @ tilt.T, t=1.0), 4 / 3)
     for b in BODY:
         assert qdist(fr.rotations[b], Q_ID) < 1.0, (b, qdist(fr.rotations[b], Q_ID))
@@ -107,7 +107,7 @@ def test_calibration_rejects_non_tpose():
     except ValueError as e:
         assert "T-pose" in str(e)
     else:
-        raise AssertionError("debería rechazar")
+        raise AssertionError("should reject")
 
 
 def test_calibration_without_feet():
@@ -119,7 +119,7 @@ def test_calibration_without_feet():
         p.conf_raw[[25, 26, 27, 28, 29, 30, 31, 32]] = 0.1
         samples.append(p)
     cal, msg = r.calibrate(samples, 4 / 3, save=False)
-    assert "estimadas" in msg and "LeftFoot" not in cal.frame_rest
+    assert "estimated" in msg and "LeftFoot" not in cal.frame_rest
     assert (25, 27) not in cal.limb_lengths and (11, 13) in cal.limb_lengths
     p = fake_pose(tpose_landmarks(), 0)
     p.conf_raw = np.ones(33)
@@ -127,9 +127,9 @@ def test_calibration_without_feet():
     try:
         r.calibrate([p] * 10, 4 / 3, save=False)
     except ValueError as e:
-        assert "mano izquierda" in str(e)
+        assert "left hand" in str(e)
     else:
-        raise AssertionError("debería indicar la mano que falta")
+        raise AssertionError("should name the missing hand")
 
 
 def test_floor_lock():

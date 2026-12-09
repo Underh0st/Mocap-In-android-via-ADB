@@ -21,7 +21,7 @@ def frames_from(args, cfg):
     if args.image:
         img = cv2.imread(args.image)
         if img is None:
-            sys.exit(f"No se pudo leer {args.image}")
+            sys.exit(f"Could not read {args.image}")
         for i in range(args.frames):
             M = np.float32([[1, 0, np.sin(i / 7) * 3], [0, 1, 0]])
             yield cv2.warpAffine(img, M, (img.shape[1], img.shape[0]), borderMode=cv2.BORDER_REPLICATE), time.perf_counter()
@@ -67,7 +67,7 @@ def main(argv=None):
     ap.add_argument("--frames", type=int, default=200)
     ap.add_argument("--model", choices=["lite", "full", "heavy"])
     ap.add_argument("--no-seg", action="store_true")
-    ap.add_argument("--save", help="guarda la vista previa del último frame")
+    ap.add_argument("--save", help="save a preview of the last frame")
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
 
@@ -81,7 +81,7 @@ def main(argv=None):
     p = MocapPipeline(cfg)
     t = time.perf_counter()
     p._init_models()
-    print(f"Modelos cargados en {time.perf_counter() - t:.2f}s  (pose={cfg.pose.model}, "
+    print(f"Models loaded in {time.perf_counter() - t:.2f}s  (pose={cfg.pose.model}, "
           f"seg={'off' if a.no_seg else cfg.segmentation.model})")
 
     T = {"decode->start": [], "segmentation": [], "pose+enhancer": [], "retarget": [], "serialize": [], "total": []}
@@ -125,19 +125,19 @@ def main(argv=None):
     if a.json:
         print(json.dumps(res, indent=1))
     else:
-        print(f"\n{'etapa':<16}{'media':>9}{'p50':>9}{'p95':>9}   (ms)")
+        print(f"\n{'stage':<16}{'mean':>9}{'p50':>9}{'p95':>9}   (ms)")
         for k in T:
             s = res[k]
             if s:
                 print(f"{k:<16}{s['mean']:>9}{s['p50']:>9}{s['p95']:>9}")
-        print(f"\nframes={n}  persona detectada={res['detected_ratio'] * 100:.0f}%  "
-              f"FPS máx. de procesamiento={res['max_fps_processing']}")
+        print(f"\nframes={n}  person detected={res['detected_ratio'] * 100:.0f}%  "
+              f"max processing FPS={res['max_fps_processing']}")
     if a.save and last:
         img, mask, pose, frame = last
         p.preview_mode = "overlay"
         p._render_preview(img, mask, pose)
         Path(a.save).write_bytes(p.preview_jpeg)
-        print("vista previa guardada en", a.save)
+        print("preview saved to", a.save)
         if frame is not None:
             print("calidad:", round(frame.quality, 1), " root:", np.round(frame.root, 3).tolist())
     p.engine.close()

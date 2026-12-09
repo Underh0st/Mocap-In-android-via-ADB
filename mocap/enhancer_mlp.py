@@ -58,10 +58,10 @@ def load_default():
     if DEFAULT_PATH.exists():
         try:
             m = MLPEnhancer.load(DEFAULT_PATH)
-            log.info("Enhancer MLP cargado (ventana=%d)", m.window)
+            log.info("Enhancer MLP loaded (window=%d)", m.window)
             return m
         except Exception as e:
-            log.warning("No se pudo cargar %s: %s", DEFAULT_PATH, e)
+            log.warning("Could not load %s: %s", DEFAULT_PATH, e)
     return None
 
 
@@ -124,5 +124,5 @@ def train(X, Y, window=5, hidden=256, epochs=30, lr=1e-3, batch=256, seed=0, ver
                 vh = v[j] / (1 - 0.999 ** step)
                 params[j] -= lr * mh / (np.sqrt(vh) + 1e-8)
         if verbose:
-            print(f"época {ep + 1}/{epochs}  mse={tot / max(1, n * Y.shape[1]):.6f}")
+            print(f"epoch {ep + 1}/{epochs}  mse={tot / max(1, n * Y.shape[1]):.6f}")
     return model
