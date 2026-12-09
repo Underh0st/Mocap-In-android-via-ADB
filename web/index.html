@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>MoCap ADB</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/static/style.css">
+<script type="importmap">
+{ "imports": {
+    "three": "/static/vendor/three.module.js",
+    "three/addons/": "/static/vendor/addons/"
+} }
+</script>
+</head>
+<body>
+<header>
+  <div class="brand">● MoCap ADB</div>
+  <div id="state" class="pill">idle</div>
+  <div id="message" class="msg"></div>
+  <div class="spacer"></div>
+  <div class="metric"><span>FPS</span><b id="fps">0</b></div>
+  <div class="metric"><span>Calidad</span><b id="quality">0%</b></div>
+  <div class="metric"><span>Latencia interna</span><b id="latency">–</b></div>
+</header>
+
+<main>
+  <aside class="panel">
+    <section>
+      <h3>1 · Dispositivo</h3>
+      <label>Fuente
+        <select id="source">
+          <option value="scrcpy">Cámara del teléfono (scrcpy, USB)</option>
+          <option value="screenrecord">Pantalla del teléfono (screenrecord)</option>
+          <option value="webcam">Webcam / DroidCam (prueba)</option>
+          <option value="file">Archivo de vídeo (prueba)</option>
+        </select>
+      </label>
+      <div class="row" data-for="scrcpy screenrecord">
+        <select id="device"><option value="">(primer dispositivo)</option></select>
+        <button id="refresh" title="Buscar dispositivos">⟳</button>
+      </div>
+      <div class="row" data-for="scrcpy">
+        <label>Cámara <select id="facing"><option value="back">Trasera</option><option value="front">Frontal</option></select></label>
+        <label>Tamaño <select id="maxsize"><option>640</option><option selected>960</option><option>1280</option></select></label>
+      </div>
+      <label data-for="scrcpy screenrecord webcam file">Rotación
+        <select id="rotate"><option value="0">0°</option><option value="90">90° (teléfono vertical)</option><option value="180">180°</option><option value="270">270°</option></select>
+      </label>
+      <label class="check" data-for="scrcpy screenrecord webcam file"><input type="checkbox" id="auto_rotate" checked> Auto-orientar (si te ve al revés o de lado)</label>
+      <label data-for="webcam">Índice de webcam <input id="webcam" type="number" value="0" min="0"></label>
+      <label data-for="file">Ruta del vídeo <input id="filepath" type="text" placeholder="C:\videos\prueba.mp4"></label>
+      <div id="devinfo" class="hint"></div>
+      <div class="row">
+        <button id="start" class="primary">▶ Iniciar</button>
+        <button id="stop">■ Detener</button>
+      </div>
+    </section>
+
+    <section>
+      <h3>Clip de vídeo</h3>
+      <label class="file">Subir vídeo <input type="file" id="clipfile" accept="video/*,.mkv,.avi,.mts,.m2ts"></label>
+      <div id="clipupload" class="progress hidden"><div></div></div>
+      <div class="row">
+        <select id="cliplist"><option value="">(sin clips)</option></select>
+        <button id="clipdel" title="Borrar clip">✕</button>
+      </div>
+      <div id="clipmeta" class="hint"></div>
+      <label>Precisión
+        <select id="clip_quality">
+          <option value="max">Máxima: 2 modelos + espejo</option>
+          <option value="balanced">Equilibrada: 1 modelo + espejo</option>
+          <option value="fast">Rápida: 1 modelo</option>
+        </select>
+      </label>
+      <label>Orientación
+        <select id="clip_rotate"><option value="auto">Automática</option><option value="0">0°</option><option value="90">90°</option><option value="180">180°</option><option value="270">270°</option></select>
+      </label>
+      <label>Calibración
+        <select id="clip_calibration">
+          <option value="auto">Automática (T-pose del clip o estimada)</option>
+          <option value="saved">La guardada (misma cámara y persona)</option>
+          <option value="none">Ninguna</option>
+        </select>
+      </label>
+      <label class="check"><input type="checkbox" id="clip_hands" checked> Dedos</label>
+      <label class="check"><input type="checkbox" id="clip_face" checked> Cabeza y expresiones</label>
+      <label class="check"><input type="checkbox" id="clip_foot_lock" checked> IK de pies</label>
+      <label class="check"><input type="checkbox" id="clip_mirror"> Modo espejo</label>
+      <label>Suavizado (Hz, menos = más suave) <span id="v_clip_min_cutoff"></span><input type="range" id="clip_min_cutoff" min="0.5" max="5" step="0.1" value="1.6"></label>
+      <div class="row">
+        <label>Desde (s)<input type="number" id="clip_start" min="0" step="0.1" value="0"></label>
+        <label>Hasta (s)<input type="number" id="clip_end" min="0" step="0.1" value="0"></label>
+      </div>
+      <div class="row">
+        <button id="clipgo" class="primary">Procesar clip</button>
+        <button id="clipcancel">Cancelar</button>
+      </div>
+      <div id="clipprog" class="progress hidden"><div></div></div>
+      <div id="clipinfo" class="hint"></div>
+    </section>
+
+    <section>
+      <h3>2 · Calibración</h3>
+      <button id="calibrate" class="wide">Calibrar T-pose (automática)</button>
+      <div id="calinfo" class="hint">Sin calibrar</div>
+    </section>
+
+    <section>
+      <h3>3 · Grabación</h3>
+      <div class="row">
+        <button id="rec" class="rec">● Grabar</button>
+        <span id="recinfo" class="hint"></span>
+      </div>
+      <div id="recordings" class="list"></div>
+    </section>
+
+    <section>
+      <h3>Tracking</h3>
+      <label>Filtro de fondo
+        <select id="seg_input">
+          <option value="smart">Inteligente: protege el cuerpo (recomendado)</option>
+          <option value="strict">Estricto tipo Kinect (puede borrar manos/pies)</option>
+          <option value="off">Desactivado (más rápido)</option>
+        </select>
+      </label>
+      <label class="check"><input type="checkbox" id="mirror"> Modo espejo</label>
+      <label class="check"><input type="checkbox" id="floor_lock" checked> Pegar al suelo</label>
+      <label class="check"><input type="checkbox" id="foot_lock"> IK de pies (anti-deslizamiento)</label>
+      <label>Movimiento de raíz
+        <select id="root_motion"><option value="off">Off</option><option value="xy" selected>X/Y</option><option value="xyz">X/Y/Z (experimental)</option></select>
+      </label>
+      <label>Suavizado <span id="v_min_cutoff"></span><input type="range" id="min_cutoff" min="0.2" max="5" step="0.1" value="1.2"></label>
+      <label>Respuesta rápida (beta) <span id="v_beta"></span><input type="range" id="beta" min="0" max="3" step="0.05" value="0.6"></label>
+      <label>Estabilizar profundidad <span id="v_depth_lock"></span><input type="range" id="depth_lock" min="0" max="1" step="0.05" value="0.6"></label>
+      <label>Predicción (ms) <span id="v_predict_ms"></span><input type="range" id="predict_ms" min="0" max="60" step="5" value="0"></label>
+    </section>
+
+    <section>
+      <h3>Personaje</h3>
+      <label class="check"><input type="checkbox" id="show_skel"> Mostrar esqueleto de debug</label>
+      <label>Personaje (carpeta <code>characters/</code>)
+        <select id="charlist"><option value="">Maniquí demo</option></select>
+      </label>
+      <label class="file">…o abrir archivo .fbx / .glb <input type="file" id="glb" accept=".fbx,.glb,.gltf"></label>
+      <div id="charinfo" class="hint"></div>
+      <button id="demo">Volver al maniquí demo</button>
+    </section>
+  </aside>
+
+  <section class="viewport">
+    <canvas id="three"></canvas>
+    <div id="countdown" class="countdown hidden"></div>
+    <div id="vendor-warning" class="warning hidden">
+      No se encontró three.js local. Ejecuta <code>python tools/download_assets.py</code> y recarga.
+    </div>
+  </section>
+
+  <aside class="side">
+    <div class="cam">
+      <img id="video" src="/video.mjpg" alt="Vista de cámara">
+      <div class="row tabs">
+        <button data-mode="overlay" class="active">Overlay</button>
+        <button data-mode="mask">Máscara</button>
+        <button data-mode="camera">Cámara</button>
+      </div>
+    </div>
+    <h3>Tiempos por etapa (ms)</h3>
+    <table id="stages"></table>
+    <div class="hint">“Latencia interna” = desde que el frame se decodifica hasta que se envía a Blender/three.js. Súmale ~40–70 ms de cámara + codificador + USB para el total glass-to-glass.</div>
+    <h3>Captura</h3>
+    <div id="capinfo" class="hint"></div>
+  </aside>
+</main>
+
+<script>
+  setTimeout(() => { if (!window.__mocapLoaded) document.getElementById('vendor-warning').classList.remove('hidden'); }, 4000);
+</script>
+<script type="module" src="/static/app.js"></script>
+</body>
+</html>

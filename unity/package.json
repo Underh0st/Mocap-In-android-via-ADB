@@ -1,0 +1,8 @@
+{
+  "name": "com.mocapadb.unity",
+  "version": "1.1.0",
+  "displayName": "MoCap ADB",
+  "description": "Live pose receiver and clip importer for MoCap ADB (humanoid and generic rigs).",
+  "unity": "2021.3",
+  "author": { "name": "MoCap ADB" }
+}

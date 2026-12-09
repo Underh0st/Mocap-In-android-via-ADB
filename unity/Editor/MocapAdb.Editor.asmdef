@@ -1,0 +1,9 @@
+{
+  "name": "MocapAdb.Editor",
+  "rootNamespace": "MocapAdb.Editor",
+  "references": ["MocapAdb.Runtime"],
+  "includePlatforms": ["Editor"],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "autoReferenced": true
+}
